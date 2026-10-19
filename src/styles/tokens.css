@@ -1,0 +1,237 @@
+/* Design tokens, reset, and base element styles */
+
+:root {
+  --bg: #101214;
+  --panel: #181b1e;
+  --panel2: #1e2226;
+  --border: #30363b;
+  --text: #e8ecf0;
+  --muted: #9aa2ac;
+  --accent: #b6f36b;
+  --accent-dark: #1b2b10;
+  --danger: #ff9b91;
+  --radius: 12px;
+
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 9px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:hover:not(:disabled) {
+  background: #2e353a;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #17210b;
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #ccff9b;
+}
+
+button.ghost {
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #253122;
+}
+
+button.icon {
+  padding: 7px;
+  min-width: 31px;
+}
+
+button.full {
+  width: 100%;
+}
+
+input,
+select {
+  color: var(--text);
+  background: #111416;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 100%;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: #465057;
+  background-color: #15191c;
+}
+
+/* Custom <select> trigger (fallback for browsers without base-select) */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-inline-end: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239aa2ac' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+}
+
+select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+select option {
+  background: #181b1e;
+  color: var(--text);
+}
+
+/* Modern Customizable <select> (Chrome/Edge 135+, Safari 27+) */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    background-image: none;
+    padding-inline-end: 10px;
+    align-items: center;
+  }
+
+  select::picker-icon {
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+
+  select:open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  select::picker(select) {
+    background: #181c20;
+    color: var(--text);
+    border: 1px solid #3c444b;
+    border-radius: 10px;
+    padding: 4px;
+    margin-block-start: 4px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  select option {
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    gap: 8px;
+  }
+
+  select option:hover {
+    background: #252b31;
+  }
+
+  select option:checked {
+    background: #243324;
+    color: #daf5c0;
+    font-weight: 600;
+  }
+
+  select option::checkmark {
+    color: var(--accent);
+  }
+}
+
+input[type="checkbox"],
+input[type="range"] {
+  accent-color: var(--accent);
+  width: auto;
+}
+
+input[type="range"] {
+  width: 100%;
+}
+
+input[type="color"] {
+  padding: 2px;
+  height: 32px;
+}
+
+label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+small,
+.muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.35px;
+}
+
+h3 {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+[hidden] {
+  display: none !important;
+}
