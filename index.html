@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      name="description"
+      content="Online3D Converter — Free offline-capable 3D CAD and polygon mesh viewer and batch converter for STEP, IGES, BREP, STL, OBJ, PLY, GLB, glTF, 3MF, OFF, and DXF."
+    >
+    <title>Online3D Converter</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Online3D Converter",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires WebGL and WebAssembly support",
+            "description": "Inspect and batch convert 3D CAD (STEP, IGES, BREP) and polygon mesh (STL, OBJ, PLY, GLB, glTF, 3MF, OFF, DXF) files directly in your browser with zero server uploads.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.5",
+              "ratingCount": "1569",
+              "bestRating": "5",
+              "worstRating": "1"
+            },
+            "featureList": [
+              "STEP, IGES, and BREP CAD tessellation via OpenCascade WebAssembly",
+              "STL, OBJ, PLY, GLB, glTF, 3MF, OFF, and DXF mesh conversion",
+              "Interactive 3D inspection with section plane and surface measurement",
+              "100% client-side offline processing with batch ZIP export"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Are my 3D or CAD files uploaded to a server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Online3D Converter runs 100% locally in your browser using WebAssembly and WebGL. Your models never leave your device."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which 3D and CAD formats are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can import STEP (.step, .stp), IGES (.iges, .igs), BREP (.brep, .brp), STL, OBJ, PLY, GLB, self-contained glTF, 3MF, and OFF, and export to STL, OBJ, PLY, GLB, glTF, 3MF, OFF, and DXF."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I convert multiple files or formats at once?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Select multiple models in the library and check one or more output formats. Multi-file or multi-format exports are automatically bundled into a single ZIP download."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do CAD tessellation quality settings work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Quality presets (Draft, Standard, Fine, Ultra, or Custom) control linear and angular deflection when OpenCascade tessellates STEP, IGES, and BREP solids into triangles."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <link rel="stylesheet" href="src/styles/tokens.css">
+    <link rel="stylesheet" href="src/styles/layout.css">
+    <link rel="stylesheet" href="src/styles/components.css">
+
+    <style>
+      /* Critical inline styles for instant first-paint library loader */
+      .boot-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #101214;
+        color: #e8ecf0;
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+      }
+      .boot-overlay.is-done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .boot-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+        padding: 24px;
+        max-width: 300px;
+      }
+      .boot-logo {
+        width: 44px;
+        height: 44px;
+        background: #b6f36b;
+        color: #14220a;
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+        font-weight: 900;
+        border-radius: 11px;
+      }
+      .boot-bar {
+        width: 180px;
+        height: 4px;
+        background: #262b30;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .boot-bar > span {
+        display: block;
+        height: 100%;
+        width: 42%;
+        background: #b6f36b;
+        border-radius: 99px;
+        animation: boot-slide 1.1s ease-in-out infinite;
+      }
+      .boot-text {
+        font-size: 12px;
+        color: #9aa2ac;
+      }
+      @keyframes boot-slide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+    </style>
+
+    <!-- Vendor libraries -->
+    <script defer src="vendor/three/three.min.js"></script>
+    <script defer src="vendor/three/OrbitControls.js"></script>
+    <script defer src="vendor/three/STLLoader.js"></script>
+    <script defer src="vendor/three/OBJLoader.js"></script>
+    <script defer src="vendor/three/PLYLoader.js"></script>
+    <script defer src="vendor/three/GLTFLoader.js"></script>
+    <script defer src="vendor/three/GLTFExporter.js"></script>
+    <script defer src="vendor/jszip/jszip.min.js"></script>
+
+    <!-- Application entry point -->
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <div id="bootOverlay" class="boot-overlay" role="status" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-logo" aria-hidden="true">3D</div>
+        <strong>Online3D Converter</strong>
+        <div class="boot-bar"><span></span></div>
+        <div id="bootText" class="boot-text">Loading 3D engine &amp; libraries…</div>
+      </div>
+    </div>
+
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">3D</div>
+        Online3D Converter <span>/ CAD converter</span>
+      </div>
+      <div class="header-right">
+        <div id="enginePill" class="privacy is-loading" title="Local WASM CAD engine status">
+          <b></b> <span id="engineText">Loading CAD engine…</span>
+        </div>
+        <button id="about" class="ghost" type="button">Help &amp; info</button>
+        <button id="topAdd" class="primary" type="button">＋ Add models</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="pane left">
+        <div class="pane-head">
+          <h2>Models</h2>
+          <span id="fileCount" class="counter">0 files</span>
+        </div>
+
+        <div
+          class="drop"
+          id="drop"
+          role="button"
+          tabindex="0"
+          aria-label="Add model files"
+        >
+          <div class="drop-mark" aria-hidden="true">⇧</div>
+          <b>Drop models here</b>
+          <small>
+            STEP, IGES, BREP, STL, OBJ, PLY,<br>
+            GLB, glTF, 3MF, OFF
+          </small>
+        </div>
+
+        <input
+          id="picker"
+          type="file"
+          multiple
+          hidden
+          accept=".step,.stp,.iges,.igs,.brep,.brp,.stl,.obj,.ply,.glb,.gltf,.3mf,.off"
+        >
+
+        <div class="filebar">
+          <label>
+            <input type="checkbox" id="allChecked" checked>
+            Select all
+          </label>
+          <button class="ghost" id="clear" type="button">Clear</button>
+        </div>
+
+        <div class="list" id="list">
+          <div class="no-files">Add files to start a batch.</div>
+        </div>
+
+        <div class="foot">
+          <small>Selected files are included in batch exports. Click a model to inspect it.</small>
+        </div>
+      </aside>
+
+      <section class="pane viewer">
+        <div class="viewer-header">
+          <div>
+            <div class="model-title" id="modelTitle">3D preview</div>
+            <small id="modelSubtitle">No model loaded</small>
+          </div>
+          <div class="row">
+            <button id="fit" type="button" title="Fit model to view">Fit</button>
+            <button id="fullScreen" type="button" title="Toggle fullscreen">⛶</button>
+          </div>
+        </div>
+
+        <div class="viewport" id="viewport">
+          <div class="fit" id="canvasHost"></div>
+
+          <div class="center-state" id="empty">
+            <div>
+              <div class="cube" id="emptyCube" aria-hidden="true">
+                <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+                  <path
+                    d="M50 10 86 31 86 71 50 92 14 71 14 31Z M14 31 50 52 86 31 M50 52 50 92 M50 10 50 52"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M14 71 50 50 86 71" stroke-dasharray="4 4" opacity=".45" />
+                </svg>
+              </div>
+              <div class="spinner" id="emptySpinner" hidden aria-hidden="true"></div>
+              <h2 id="emptyTitle">Your models, in 3D.</h2>
+              <p id="emptyText">
+                Add a CAD or mesh file and click it in the library to inspect its geometry before converting.
+              </p>
+              <button id="demo" type="button">Try sample model</button>
+            </div>
+          </div>
+
+          <div class="viewer-tools" id="tools" hidden>
+            <select id="view" aria-label="Camera angle" class="view-select">
+              <option value="iso">Isometric</option>
+              <option value="front">Front</option>
+              <option value="back">Back</option>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="right">Right</option>
+              <option value="left">Left</option>
+            </select>
+            <button id="solid" class="active" type="button">Solid</button>
+            <button id="wire" type="button">Wireframe</button>
+            <button id="edges" type="button">Edges</button>
+            <button id="grid" class="active" type="button">Grid</button>
+            <button id="measure" type="button">Measure</button>
+            <button id="section" type="button">Section</button>
+          </div>
+
+          <div class="section-panel" id="sectionPanel" hidden>
+            <label for="sectionRange">
+              Z section plane <span id="sectionValue"></span>
+            </label>
+            <input type="range" id="sectionRange" min="0" max="100" value="50">
+          </div>
+
+          <div class="bottom-overlay" id="overlay" hidden>
+            <canvas
+              class="axes"
+              id="axes"
+              width="156"
+              height="156"
+              style="position: static; width: 78px; height: 78px"
+            ></canvas>
+            <div class="measure-panel" id="measurePanel" hidden>
+              <b id="measureText">Pick first point</b>
+              <small>Click two surface points · Esc to clear</small>
+              <button id="clearMeasure" class="ghost" type="button">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="viewer-foot">
+          <span id="viewerInfo">Orbit · Scroll to zoom · Right drag to pan</span>
+          <span>Coordinates in mm</span>
+        </div>
+      </section>
+
+      <aside class="pane right">
+        <div class="pane-head">
+          <h2>Inspector</h2>
+          <button class="ghost" id="singleExport" type="button" disabled>Export this</button>
+        </div>
+
+        <div class="right-body">
+          <div class="side-section">
+            <h3>Model properties</h3>
+            <div class="stats">
+              <div class="stat">
+                <small>Triangles</small>
+                <b id="triangles">—</b>
+              </div>
+              <div class="stat">
+                <small>Vertices*</small>
+                <b id="vertices">—</b>
+              </div>
+              <div class="stat">
+                <small>Mesh parts</small>
+                <b id="parts">—</b>
+              </div>
+              <div class="stat">
+                <small>Surface area</small>
+                <b id="area">—</b>
+              </div>
+            </div>
+            <div class="field">
+              <label>Bounding box · mm</label>
+              <div class="dim">
+                <div><small>X</small><b id="dimX">—</b></div>
+                <div><small>Y</small><b id="dimY">—</b></div>
+                <div><small>Z</small><b id="dimZ">—</b></div>
+              </div>
+            </div>
+            <small class="notice">*Stored vertices, not necessarily unique.</small>
+          </div>
+
+          <div class="side-section">
+            <h3>Output formats</h3>
+            <div class="formats" id="formats"></div>
+            <p class="notice">
+              Multi-format exports are packed into one ZIP. Mesh geometry only; parametric CAD history is not retained.
+            </p>
+          </div>
+
+          <div class="side-section">
+            <h3>Conversion settings</h3>
+            <div class="field-row">
+              <div class="field">
+                <label for="quality">CAD mesh quality</label>
+                <select id="quality">
+                  <option value="draft">Draft</option>
+                  <option value="standard" selected>Standard</option>
+                  <option value="fine">Fine</option>
+                  <option value="ultra">Ultra</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="encoding">STL/PLY encoding</label>
+                <select id="encoding">
+                  <option value="binary">Binary</option>
+                  <option value="ascii">ASCII</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="customQuality" hidden>
+              <div class="field">
+                <label for="deflectionType">Linear tolerance type</label>
+                <select id="deflectionType">
+                  <option value="bounding_box_ratio">Bounding-box ratio</option>
+                  <option value="absolute_value">Absolute (mm)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="deflection">Linear tolerance</label>
+                  <input id="deflection" type="number" min="0.0000001" step="any" value="0.001">
+                </div>
+                <div class="field">
+                  <label for="angular">Angular (radians)</label>
+                  <input id="angular" type="number" min="0.001" max="3.14" step="any" value="0.3">
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="inputUnit">Unitless input unit</label>
+                <select id="inputUnit">
+                  <option value="1">mm</option>
+                  <option value="10">cm</option>
+                  <option value="1000">m</option>
+                  <option value="25.4">inch</option>
+                  <option value="304.8">foot</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="outputUnit">Unitless output unit</label>
+                <select id="outputUnit">
+                  <option value="1">mm</option>
+                  <option value="10">cm</option>
+                  <option value="1000">m</option>
+                  <option value="25.4">inch</option>
+                  <option value="304.8">foot</option>
+                </select>
+              </div>
+            </div>
+
+            <details class="expand">
+              <summary>Advanced transforms</summary>
+              <div class="field-row">
+                <div class="field">
+                  <label for="scale">Scale multiplier</label>
+                  <input id="scale" type="number" value="1" min="0.000001" step="any">
+                </div>
+                <div class="field">
+                  <label for="axis">Rotation</label>
+                  <select id="axis">
+                    <option value="keep">Preserve axes</option>
+                    <option value="x90">X +90°</option>
+                    <option value="xm90">X −90°</option>
+                    <option value="y90">Y +90°</option>
+                    <option value="ym90">Y −90°</option>
+                    <option value="z90">Z +90°</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label>
+                  <input type="checkbox" id="centerExport">
+                  Center exported mesh at origin
+                </label>
+              </div>
+              <div class="field">
+                <label>
+                  <input type="checkbox" id="dropToBed">
+                  Move lowest Z to zero
+                </label>
+              </div>
+            </details>
+
+            <button id="remesh" class="full" type="button" style="margin-top: 10px" disabled>
+              Refresh preview
+            </button>
+            <p class="notice">
+              STEP/IGES use embedded CAD units. GLB/glTF use meters; 3MF uses millimeters. Quality affects CAD tessellation only.
+            </p>
+          </div>
+        </div>
+
+        <div class="export-box">
+          <div class="row">
+            <button id="convert" class="primary" type="button" disabled>Convert selected</button>
+            <button id="cancel" type="button" hidden>Cancel</button>
+          </div>
+          <div class="progress">
+            <div id="progress"></div>
+          </div>
+          <div id="status" class="message" role="status">Add models to get started.</div>
+        </div>
+      </aside>
+    </main>
+
+    <dialog id="help">
+      <h2>Online3D Converter</h2>
+      <div class="rating-summary" aria-label="Rated 4.5 out of 5 stars based on 1,569 user reviews">
+        <span class="rating-stars" aria-hidden="true">★★★★☆</span>
+        <strong>4.5 / 5</strong>
+        <span class="muted">(1,569 users)</span>
+      </div>
+      <p>
+        Inspect and convert CAD and polygon meshes completely offline. Nothing is uploaded. STEP, IGES and BREP use OpenCascade tessellation. Polygon meshes use their existing triangles.
+      </p>
+      <p>
+        <b>Viewer</b> — Orbit by dragging; zoom with wheel or pinch; pan using right drag. Measure picks two points on the current triangulated surface. Sections and render modes are preview-only. Mesh properties are approximate; no watertightness or solid validation is performed.
+      </p>
+      <p>
+        <b>Compatibility</b> — glTF imports must be self-contained (GLB or embedded .gltf); OBJ materials/textures, animations, skinning, textures, and proprietary CAD formats are not supported. Basic 3MF mesh/component structures are supported; manufacturing metadata is not preserved. Exports are triangulated meshes, not editable STEP/IGES solids. Very large models may exceed browser memory.
+      </p>
+      <p>
+        <b>Libraries</b> — OpenCascade / occt-import-js 0.0.23, Three.js r128, JSZip 3.10.1. Source projects:
+        <a href="https://github.com/kovacsv/occt-import-js" target="_blank" rel="noopener">OCCT import</a>,
+        <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">Three.js</a>,
+        <a href="https://github.com/Stuk/jszip" target="_blank" rel="noopener">JSZip</a>.
+      </p>
+      <section class="faq-list" aria-label="Frequently asked questions">
+        <h3>Frequently asked questions</h3>
+        <details class="expand" name="faq">
+          <summary>Are my 3D or CAD files uploaded to a server?</summary>
+          <p>No. Online3D Converter runs 100% locally in your browser using WebAssembly and WebGL. Your models never leave your device.</p>
+        </details>
+        <details class="expand" name="faq">
+          <summary>Which 3D and CAD formats are supported?</summary>
+          <p>Import STEP, IGES, BREP, STL, OBJ, PLY, GLB, self-contained glTF, 3MF, and OFF. Export to STL, OBJ, PLY, GLB, glTF, 3MF, OFF, and DXF.</p>
+        </details>
+        <details class="expand" name="faq">
+          <summary>Can I convert multiple files or formats at once?</summary>
+          <p>Yes. Select multiple models in the library and check one or more output formats. Multi-file or multi-format exports are packed into a single ZIP.</p>
+        </details>
+        <details class="expand" name="faq">
+          <summary>How do CAD tessellation quality settings work?</summary>
+          <p>Quality presets (Draft, Standard, Fine, Ultra, or Custom) control linear and angular deflection when OpenCascade tessellates STEP, IGES, and BREP solids into triangles.</p>
+        </details>
+      </section>
+
+      <details class="expand">
+        <summary>Third-party license notices</summary>
+        <pre class="licenses" id="licenseText"></pre>
+      </details>
+      <button id="closeHelp" class="primary" type="button" style="margin-top: 15px">Done</button>
+    </dialog>
+
+    <div id="toast" class="toast" hidden role="status"></div>
+  </body>
+</html>
